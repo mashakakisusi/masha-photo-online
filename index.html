@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d2b"><title>MASHA PHOTO ONLINE | Mwanza</title>
+<style>
+:root{--g:#123d2b;--g2:#1e6b46;--mint:#eaf5ee;--ink:#17231c;--muted:#65736a;--line:#dce6df}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:var(--ink);font-family:Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--g),var(--g2));color:white;padding:26px 18px 34px}
+.wrap{max-width:980px;margin:auto;padding:0 16px}.top{display:flex;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:20px}.tag{font-size:12px;border:1px solid #ffffff66;border-radius:20px;padding:7px 10px}
+h1{font-size:clamp(28px,5vw,42px);margin:28px 0 8px}.hero p{color:#e1eee5;max-width:650px;line-height:1.6}
+main{max-width:980px;margin:-16px auto 50px;padding:0 16px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 8px 28px #153d2910}
+h2{font-size:20px;margin:0 0 16px}.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.service{border:1px solid var(--line);border-radius:13px;padding:14px;cursor:pointer;background:#fff;text-align:left;color:var(--ink)}
+.service.active{border:2px solid var(--g2);background:var(--mint);padding:13px}.service strong{display:block;margin-bottom:7px}.price{font-weight:700;color:var(--g2)}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd8cf;border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:86px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--g);color:white}
+button.secondary{background:#eaf2ed;color:var(--g)}button:disabled{opacity:.55;cursor:wait}
+.total{display:flex;justify-content:space-between;align-items:center;background:var(--mint);padding:15px;border-radius:12px;margin-top:18px}
+.total strong{font-size:22px;color:var(--g2)}.note{font-size:12px;line-height:1.5;color:var(--muted)}
+.status{padding:11px;border-radius:10px;background:#eef5f0;color:#234b32;font-size:13px;line-height:1.5;margin-top:12px}
+.error{background:#fff0ef;color:#8a2722}.preview{display:none;margin-top:12px;max-width:180px;max-height:180px;object-fit:contain;border-radius:10px}
+footer{text-align:center;padding:10px 16px 35px;color:var(--muted);font-size:13px}a{color:var(--g2)}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.panel{padding:17px}.top{align-items:flex-start;flex-direction:column}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header><div class="wrap hero">
+ <div class="top"><div class="brand">📷 MASHA PHOTO ONLINE</div><div class="tag">MWANZA · TANZANIA</div></div>
+ <h1>Picha zako, popote ulipo.</h1>
+ <p>Agiza passport, visa, CV na huduma za uhariri wa picha bila kufika studio. Tuma oda mtandaoni na upokee maelekezo kupitia WhatsApp.</p>
+</div></header>
+<main>
+<section class="panel"><h2>1. Chagua huduma</h2><div class="services" id="services">
+<button type="button" class="service active" data-service="Passport Size" data-price="3000"><strong>Passport Size</strong><span class="price">TSh 3,000</span></button>
+<button type="button" class="service" data-service="Visa Photo" data-price="5000"><strong>Visa Photo</strong><span class="price">TSh 5,000</span></button>
+<button type="button" class="service" data-service="CV Photo" data-price="5000"><strong>CV Photo</strong><span class="price">TSh 5,000</span></button>
+<button type="button" class="service" data-service="Photo Editing" data-price="3000"><strong>Photo Editing</strong><span class="price">TSh 3,000</span></button>
+<button type="button" class="service" data-service="Print" data-price="2000"><strong>Print</strong><span class="price">TSh 2,000 / nakala</span></button>
+</div></section>
+
+<section class="panel"><h2>2. Chagua picha</h2>
+<label for="photoFile">Pakia picha kutoka simu au kompyuta</label>
+<input id="photoFile" type="file" accept="image/*">
+<img id="preview" class="preview" alt="Muonekano wa picha uliyochagua">
+<p class="note">Kwa sasa picha haipakii kwenye server. Baada ya kuhifadhi oda, WhatsApp itafunguka na utaambatisha picha mwenyewe kwenye mazungumzo. Hii inalinda faragha ya picha zako wakati tunakamilisha hifadhi salama ya picha.</p>
+</section>
+
+<section class="panel"><h2>3. Jaza taarifa za oda</h2>
+<div class="grid">
+<div><label for="customer">Jina lako</label><input id="customer" maxlength="100" placeholder="Mfano: Asha" autocomplete="name"></div>
+<div><label for="phone">Namba yako ya simu</label><input id="phone" maxlength="30" placeholder="+255..." inputmode="tel" autocomplete="tel"></div>
+</div>
+<div class="grid">
+<div><label for="quantity">Idadi / nakala</label><input id="quantity" type="number" min="1" max="100" value="1"></div>
+<div><label for="delivery">Unapendelea kupokea vipi?</label>
+<select id="delivery"><option>Digital</option><option>WhatsApp</option><option>Print - delivery inahitajika</option><option>Print - nitachukua mwenyewe</option></select></div>
+</div>
+<label for="location">Eneo la delivery (ikiwa ni print)</label><input id="location" maxlength="250" placeholder="Mfano: Nyamagana, Mwanza">
+<label for="notes">Maelekezo ya ziada (si lazima)</label><textarea id="notes" maxlength="1000" placeholder="Mfano: background nyeupe; vipimo vinavyotakiwa..."></textarea>
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;line-height:1.5;margin-top:16px"><input id="whatsappOptIn" type="checkbox" style="width:auto;margin-top:3px;flex:0 0 auto"><span>Nakubali kupokea taarifa za maendeleo ya oda yangu kupitia WhatsApp kutoka MASHA PHOTO ONLINE. Ridhaa hii ni ya hiari.</span></label>
+<div class="total"><div><span class="note">Makadirio ya huduma</span><br><b id="summary">Passport Size × 1</b></div><strong id="total">TSh 3,000</strong></div>
+<p class="note">Bei hii ni makadirio yanayoonyeshwa kwa mteja; thibitisha bei ya mwisho na gharama ya delivery kabla ya malipo.</p>
+<div class="actions"><button type="button" id="orderBtn">Hifadhi oda na fungua WhatsApp</button></div>
+<div id="message" class="status" role="status">Oda zitaanza kuhifadhiwa kwenye Supabase baada ya kuweka taarifa sahihi za project kwenye config.js.</div>
+<p class="note">WhatsApp: <a href="https://wa.me/255755780377" target="_blank" rel="noopener">+255 755 780 377</a></p>
+</section>
+<section class="panel"><h2>Njia za malipo</h2><p>M-Pesa · Airtel Money · Tigo Pesa</p>
+<p class="note">Subiri uthibitisho wa bei na maelekezo ya malipo kutoka MASHA PHOTO ONLINE. Usitume PIN, OTP au nenosiri lako kwa mtu yeyote.</p></section>
+</main>
+<footer>© MASHA PHOTO ONLINE · Mwanza, Tanzania</footer>
+<script>
+const wa='255755780377', $=id=>document.getElementById(id);
+let service='Passport Size', price=3000, selectedFile=null;
+const money=n=>'TSh '+Number(n).toLocaleString('en-US');
+function updateTotal(){
+ const q=Math.max(1,Math.min(100,parseInt($('quantity').value||'1',10)));
+ $('quantity').value=q;$('summary').textContent=service+' × '+q;$('total').textContent=money(price*q);
+}
+document.querySelectorAll('.service').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.service').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');service=btn.dataset.service;price=Number(btn.dataset.price);updateTotal();
+}));
+$('quantity').addEventListener('input',updateTotal);
+$('photoFile').addEventListener('change',e=>{
+ selectedFile=e.target.files[0]||null;
+ if(selectedFile){if(!selectedFile.type.startsWith('image/')){selectedFile=null;alert('Chagua faili la picha.');return;}
+ const u=URL.createObjectURL(selectedFile);$('preview').src=u;$('preview').style.display='block';}
+});
+function showMessage(t,isError=false){$('message').textContent=t;$('message').className='status'+(isError?' error':'');}
+$('orderBtn').addEventListener('click',async()=>{
+ const name=$('customer').value.trim(),phone=$('phone').value.trim();
+ const q=Math.max(1,Math.min(100,parseInt($('quantity').value||'1',10)));
+ if(name.length<2||phone.length<5){showMessage('Jaza jina (angalau herufi 2) na namba sahihi ya simu.',true);return;}
+ if(!selectedFile){showMessage('Tafadhali chagua picha kwanza. Picha utaambatisha WhatsApp baada ya kuhifadhi oda.',true);return;}
+ if(!window.supabase?.createClient||!window.MASHA_SUPABASE_URL||!window.MASHA_SUPABASE_PUBLISHABLE_KEY||
+    window.MASHA_SUPABASE_URL.includes('WEKA_')||window.MASHA_SUPABASE_PUBLISHABLE_KEY.includes('WEKA_')){
+   showMessage('Bado hujaweka Project URL na Publishable key kwenye config.js.',true);return;
+ }
+ const btn=$('orderBtn');btn.disabled=true;btn.textContent='Inahifadhi oda...';
+ try{
+  const client=window.supabase.createClient(window.MASHA_SUPABASE_URL,window.MASHA_SUPABASE_PUBLISHABLE_KEY);
+  const order={customer_name:name,customer_phone:phone,service,quantity:q,delivery_method:$('delivery').value,
+   delivery_location:$('location').value.trim()||null,notes:$('notes').value.trim()||null,
+   estimated_total:price*q,photo_path:null,whatsapp_opt_in:$('whatsappOptIn').checked};
+  const {error}=await client.from('orders').insert(order);
+  if(error)throw error;
+  const msg=['HABARI MASHA PHOTO ONLINE, NIMEHIFADHI ODA YANGU.',
+   'Jina: '+name,'Simu: '+phone,'Huduma: '+service,'Idadi: '+q,'Njia ya kupokea: '+$('delivery').value,
+   'Eneo: '+($('location').value.trim()||'Halijatajwa'),'Maelekezo: '+($('notes').value.trim()||'Hakuna'),
+   'Makadirio: '+money(price*q),'Nitaambatisha picha hapa.'].join('\n');
+  showMessage('Oda imehifadhiwa kwenye mfumo. Sasa WhatsApp itafunguka; ambatisha picha kisha tuma ujumbe.');
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank','noopener');
+ }catch(err){
+  console.error(err);showMessage('Oda haijahifadhiwa. Hakikisha SQL setup imeendeshwa na config.js ina taarifa sahihi. Hitilafu: '+(err.message||'Haijulikani'),true);
+ }finally{btn.disabled=false;btn.textContent='Hifadhi oda na fungua WhatsApp';}
+});
+updateTotal();
+</script></body></html>

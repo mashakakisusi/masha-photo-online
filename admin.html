@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d2b"><title>MASHA PHOTO ONLINE | Admin</title>
+<style>
+:root{--g:#123d2b;--g2:#1e6b46;--bg:#f4f7f5;--line:#dce6df;--muted:#68766d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#18251d}
+header{background:var(--g);color:#fff;padding:18px 20px}.wrap{max-width:1100px;margin:auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:19px;font-weight:800}
+main{max-width:1100px;margin:24px auto;padding:0 16px}.panel,.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px}
+h1{font-size:25px;margin:0 0 6px}h2{font-size:18px;margin:0 0 14px}
+input,select{border:1px solid #cbd8cf;border-radius:9px;padding:11px;font:inherit;background:white}
+button{border:0;border-radius:9px;padding:10px 13px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+button.alt{background:#eaf2ed;color:var(--g)}button:disabled{opacity:.5}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.card span{font-size:13px;color:var(--muted)}.card strong{display:block;font-size:27px;color:var(--g);margin-top:8px}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}.toolbar input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.notice{padding:12px;border-radius:10px;background:#edf5ef;color:#234b32;font-size:13px;line-height:1.5;margin:12px 0}
+.error{background:#fff0ef;color:#8a2722}.tablewrap{overflow-x:auto}.empty{text-align:center;color:var(--muted);padding:25px}
+.login{max-width:420px;margin:35px auto}.login input{width:100%;margin:7px 0 12px}.hidden{display:none}
+@media(max-width:700px){.top{align-items:flex-start;flex-direction:column}table{min-width:850px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script></head>
+<body><header><div class="wrap top"><div class="brand">📷 MASHA PHOTO ONLINE · ADMIN</div><span>Mwanza, Tanzania</span></div></header>
+<main>
+<section id="loginPanel" class="panel login"><h1>Ingia Admin</h1><p class="small">Tumia email na password ya akaunti yako ya Supabase Auth.</p>
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" value="kisusim31@gmail.com">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password yako ya Supabase">
+<button id="loginBtn">Ingia</button><div id="loginMsg" class="notice hidden" role="status"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h1>Dashboard ya Msimamizi</h1><p class="small">Oda zilizohifadhiwa kwenye Supabase.</p></div><button class="alt" id="logoutBtn">Toka</button></div>
+<div id="dashMsg" class="notice">Inaunganisha...</div>
+<div class="cards">
+<div class="card"><span>Oda zote</span><strong id="countAll">0</strong></div>
+<div class="card"><span>Oda mpya</span><strong id="countNew">0</strong></div>
+<div class="card"><span>Zinazoendelea</span><strong id="countWork">0</strong></div>
+<div class="card"><span>Zimekamilika / kukabidhiwa</span><strong id="countDone">0</strong></div>
+</div>
+<section class="panel"><h2>Oda za wateja</h2>
+<div class="toolbar"><input id="search" placeholder="Tafuta jina au simu...">
+<select id="filter"><option value="">Hali zote</option><option>Mpya</option><option>Inafanyiwa kazi</option><option>Imekamilika</option><option>Imekabidhiwa</option></select>
+<button class="alt" id="refreshBtn">Onyesha upya</button><button class="alt" id="exportBtn">Pakua CSV</button></div>
+<div class="tablewrap"><table><thead><tr><th>Tarehe</th><th>Mteja</th><th>Huduma</th><th>Jumla</th><th>Malipo</th><th>Hali ya oda</th><th>Ridhaa ya WhatsApp</th><th>WhatsApp</th></tr></thead><tbody id="orders"></tbody></table></div>
+<div id="empty" class="empty hidden">Hakuna oda zinazolingana na utafutaji.</div></section>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let db=null,allOrders=[];
+// Badilisha kuwa true baada ya Meta kuidhinisha template order_update.
+const WHATSAPP_TEMPLATE_APPROVED=false;
+function message(el,t,err=false){el.textContent=t;el.className='notice'+(err?' error':'');el.classList.remove('hidden');}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(n){return 'TSh '+Number(n||0).toLocaleString('en-US');}
+async function init(){
+ if(!window.supabase?.createClient||!window.MASHA_SUPABASE_URL||!window.MASHA_SUPABASE_PUBLISHABLE_KEY||
+ window.MASHA_SUPABASE_URL.includes('WEKA_')){message($('loginMsg'),'Kwanza jaza Project URL na Publishable key ndani ya config.js.',true);return;}
+ db=window.supabase.createClient(window.MASHA_SUPABASE_URL,window.MASHA_SUPABASE_PUBLISHABLE_KEY);
+ const {data:{session}}=await db.auth.getSession();if(session)await showDashboard();
+}
+$('loginBtn').onclick=async()=>{
+ if(!db){await init();if(!db)return;}
+ $('loginBtn').disabled=true;
+ const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ $('loginBtn').disabled=false;
+ if(error){message($('loginMsg'),'Imeshindikana kuingia: '+error.message,true);return;}
+ await showDashboard();
+};
+async function showDashboard(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){$('dashboard').classList.add('hidden');$('loginPanel').classList.remove('hidden');return;}
+ const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(error||!admin){await db.auth.signOut();message($('loginMsg'),'Akaunti hii haina ruhusa ya Admin. Hakikisha UUID imeongezwa kwenye admin_users.',true);return;}
+ $('loginPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');await loadOrders();
+}
+async function loadOrders(){
+ message($('dashMsg'),'Inapakia oda...');
+ const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false}).limit(500);
+ if(error){message($('dashMsg'),'Imeshindikana kusoma oda: '+error.message,true);return;}
+ allOrders=data||[];render();message($('dashMsg'),'Imeunganishwa na Supabase. Oda '+allOrders.length+' zimepatikana.');
+}
+function render(){
+ $('countAll').textContent=allOrders.length;
+ $('countNew').textContent=allOrders.filter(o=>o.status==='Mpya').length;
+ $('countWork').textContent=allOrders.filter(o=>o.status==='Inafanyiwa kazi').length;
+ $('countDone').textContent=allOrders.filter(o=>['Imekamilika','Imekabidhiwa'].includes(o.status)).length;
+ const term=$('search').value.toLowerCase(),filter=$('filter').value;
+ const rows=allOrders.filter(o=>(!filter||o.status===filter)&&(`${o.customer_name} ${o.customer_phone}`.toLowerCase().includes(term)));
+ $('orders').innerHTML=rows.map(o=>`<tr><td>${new Date(o.created_at).toLocaleString('sw-TZ')}</td>
+ <td><b>${esc(o.customer_name)}</b><br><span class="small">${esc(o.customer_phone)}</span></td>
+ <td>${esc(o.service)} × ${o.quantity}<br><span class="small">${esc(o.delivery_method)}</span></td>
+ <td>${money(o.estimated_total)}</td>
+ <td><select data-pay="${o.id}"><option ${o.payment_status==='Haijathibitishwa'?'selected':''}>Haijathibitishwa</option><option ${o.payment_status==='Imethibitishwa'?'selected':''}>Imethibitishwa</option></select></td>
+ <td><select data-status="${o.id}">${['Mpya','Inafanyiwa kazi','Imekamilika','Imekabidhiwa'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+ <td>${o.whatsapp_opt_in?'Amekubali':'Hajakubali'}</td>
+ <td><button type="button" data-wa="${o.id}" ${(!o.whatsapp_opt_in||!WHATSAPP_TEMPLATE_APPROVED)?'disabled title="Inahitaji ridhaa ya mteja na approval ya template"':''}>${!o.whatsapp_opt_in?'Hakuna ridhaa':!WHATSAPP_TEMPLATE_APPROVED?'Subiri approval':'Tuma taarifa'}</button> <br><a target="_blank" rel="noopener" href="https://wa.me/${String(o.customer_phone).replace(/\D/g,'')}">Wasiliana</a></td></tr>`).join('');
+ $('empty').classList.toggle('hidden',rows.length>0);
+ document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>updateOrder(el.dataset.status,{status:el.value}));
+ document.querySelectorAll('[data-pay]').forEach(el=>el.onchange=()=>updateOrder(el.dataset.pay,{payment_status:el.value}));
+ document.querySelectorAll('[data-wa]').forEach(el=>el.onclick=()=>sendOrderWhatsApp(el.dataset.wa,el));
+}
+
+async function sendOrderWhatsApp(id,button){
+ if(!WHATSAPP_TEMPLATE_APPROVED){message($('dashMsg'),'Template order_update bado inasubiri approval ya Meta. Kitufe kitawezeshwa baada ya kuidhinishwa.',true);return;}
+ const order=allOrders.find(o=>o.id===id);
+ if(!order||!order.whatsapp_opt_in){message($('dashMsg'),'Mteja hajatoa ridhaa ya kupokea taarifa za WhatsApp.',true);return;}
+ button.disabled=true;button.textContent='Inatuma...';
+ try{
+  const {data,error}=await db.functions.invoke('send-whatsapp',{body:{order_id:id}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'Ujumbe haukutumwa.');
+  message($('dashMsg'),'WhatsApp imekubali ujumbe wa oda '+id+'. Message ID: '+(data.message_id||'imetumwa'));
+ }catch(err){console.error(err);message($('dashMsg'),'Imeshindikana kutuma WhatsApp: '+(err.message||'Hitilafu isiyojulikana'),true);}
+ finally{button.disabled=false;button.textContent='Tuma taarifa';}
+}
+
+async function updateOrder(id,changes){
+ const {error}=await db.from('orders').update(changes).eq('id',id);
+ if(error){message($('dashMsg'),'Imeshindikana kusasisha oda: '+error.message,true);await loadOrders();return;}
+ const o=allOrders.find(x=>x.id===id);if(o)Object.assign(o,changes);render();message($('dashMsg'),'Mabadiliko yamehifadhiwa.');
+}
+$('search').oninput=render;$('filter').onchange=render;$('refreshBtn').onclick=loadOrders;
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();$('dashboard').classList.add('hidden');$('loginPanel').classList.remove('hidden');};
+$('exportBtn').onclick=()=>{
+ const cols=['created_at','customer_name','customer_phone','service','quantity','estimated_total','payment_status','status','delivery_method','delivery_location','notes'];
+ const csv=[cols.join(','),...allOrders.map(o=>cols.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='masha-photo-orders.csv';a.click();URL.revokeObjectURL(a.href);
+};
+init();
+</script></body></html>
